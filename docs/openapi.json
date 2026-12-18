@@ -1,0 +1,497 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Universal Parcel Tracker API",
+        "version": "0.1.0",
+        "description": "Tracks India and Indonesia parcels without third-party aggregators. Answers come from stored data; checks run in the background."
+    },
+    "components": {
+        "securitySchemes": {
+            "apiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "x-api-key"
+            }
+        },
+        "schemas": {}
+    },
+    "paths": {
+        "/api/v1/health": {
+            "get": {
+                "tags": [
+                    "system"
+                ],
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/track": {
+            "post": {
+                "tags": [
+                    "tracking"
+                ],
+                "description": "Add one or many tracking numbers. Courier and country are detected unless courierId is given. Returns stored data immediately; the first check runs in the background.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "trackingNumber": {
+                                        "type": "string",
+                                        "maxLength": 60
+                                    },
+                                    "trackingNumbers": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        },
+                                        "maxItems": 50
+                                    },
+                                    "courierId": {
+                                        "type": "string"
+                                    },
+                                    "countryHint": {
+                                        "type": "string",
+                                        "enum": [
+                                            "IN",
+                                            "ID",
+                                            "INTL"
+                                        ]
+                                    },
+                                    "label": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/detect": {
+            "get": {
+                "tags": [
+                    "tracking"
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        },
+                        "in": "query",
+                        "name": "number",
+                        "required": true
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "IN",
+                                "ID",
+                                "INTL"
+                            ]
+                        },
+                        "in": "query",
+                        "name": "countryHint",
+                        "required": false
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/track/{trackingId}": {
+            "get": {
+                "tags": [
+                    "tracking"
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Default Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {}
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/track/{trackingId}/events": {
+            "get": {
+                "tags": [
+                    "tracking"
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        },
+                        "in": "query",
+                        "name": "limit",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/track/{trackingId}/refresh": {
+            "post": {
+                "tags": [
+                    "tracking"
+                ],
+                "description": "Queue a check now. Returns the stored data straight away.",
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/track/{trackingId}/paste": {
+            "post": {
+                "tags": [
+                    "tracking"
+                ],
+                "description": "Add events from text copied off the courier's own tracking page.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "maxLength": 100000
+                                    }
+                                },
+                                "required": [
+                                    "text"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/shipments": {
+            "get": {
+                "tags": [
+                    "shipments"
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "in_transit",
+                                "out_for_delivery",
+                                "delivered",
+                                "exceptions",
+                                "needs_attention"
+                            ]
+                        },
+                        "in": "query",
+                        "name": "group",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "IN",
+                                "ID",
+                                "OTHER"
+                            ]
+                        },
+                        "in": "query",
+                        "name": "country",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 60
+                        },
+                        "in": "query",
+                        "name": "q",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        },
+                        "in": "query",
+                        "name": "limit",
+                        "required": false
+                    },
+                    {
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "in": "query",
+                        "name": "offset",
+                        "required": false
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/shipments/{trackingId}": {
+            "patch": {
+                "tags": [
+                    "shipments"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "label": {
+                                        "type": "string",
+                                        "maxLength": 120,
+                                        "nullable": true
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "nullable": true
+                                    },
+                                    "courierId": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "shipments"
+                ],
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "in": "path",
+                        "name": "trackingId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/couriers": {
+            "get": {
+                "tags": [
+                    "couriers"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/couriers/{courierId}/config": {
+            "put": {
+                "tags": [
+                    "couriers"
+                ],
+                "description": "Owner switches. A public lookup can only be switched on after a terms review is recorded.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "publicLookupEnabled": {
+                                        "type": "boolean"
+                                    },
+                                    "termsReviewed": {
+                                        "type": "boolean"
+                                    },
+                                    "termsNote": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                    },
+                                    "officialApiEnabled": {
+                                        "type": "boolean"
+                                    },
+                                    "maxConcurrency": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                    },
+                                    "exceptionIntervalMin": {
+                                        "type": "integer",
+                                        "minimum": 5,
+                                        "maximum": 1440,
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "schema": {
+                            "type": "string"
+                        },
+                        "in": "path",
+                        "name": "courierId",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        },
+        "/api/v1/metrics": {
+            "get": {
+                "tags": [
+                    "system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Default Response"
+                    }
+                }
+            }
+        }
+    },
+    "security": [
+        {
+            "apiKey": []
+        }
+    ]
+}

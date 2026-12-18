@@ -1,0 +1,40 @@
+# Local or single-server setup: Postgres + API + worker + dashboard.
+# Every port is bound to 127.0.0.1. Put a reverse proxy with HTTPS in front before exposing anything.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: upt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: upt
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "upt"], interval: 5s, retries: 10 }
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://upt:${POSTGRES_PASSWORD}@db:5432/upt
+      HOST: 0.0.0.0
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on: { db: { condition: service_healthy } }
+
+  worker:
+    build: ./backend
+    command: ["node", "dist/worker/worker.js"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://upt:${POSTGRES_PASSWORD}@db:5432/upt
+    depends_on: { api: { condition: service_started } }
+
+  web:
+    build: ./web
+    environment:
+      UPT_BACKEND_URL: http://api:4000
+      UPT_API_KEY: ${UPT_API_KEY:?create a key first, see README}
+      UPT_PUBLIC_API_URL: http://127.0.0.1:4000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
